@@ -5,7 +5,7 @@ import { SocialIcons } from "@/components/site/SocialIcons";
 import { getFeaturedEpisode } from "@/sanity/lib/queries";
 import { youtubeThumb } from "@/lib/youtube";
 import { pageMetadata } from "@/lib/seo";
-import { SOCIAL } from "@/lib/social";
+import { LINKS, goHref, type LinkKey } from "@/lib/links";
 import { LinksNewsletter } from "./LinksNewsletter";
 
 export const revalidate = 300;
@@ -20,12 +20,8 @@ export const metadata: Metadata = pageMetadata({
 const raised =
   "rounded-xl bg-card shadow-[0_1px_0_rgba(255,255,255,0.06)_inset,0_12px_32px_-12px_rgba(0,0,0,0.8)]";
 
-const links = [
-  { label: "Subscribe on YouTube", href: `${SOCIAL.youtube}?sub_confirmation=1`, external: true },
-  { label: "Every episode", href: "/episodes" },
-  { label: "Be a guest on the show", href: "/contact" },
-  { label: "Read the blog", href: "/blog" },
-];
+const buttons: LinkKey[] = ["subscribe", "episodes", "guest", "blog"];
+const socialHrefs = { YouTube: goHref("youtube"), Instagram: goHref("instagram"), TikTok: goHref("tiktok") };
 
 /**
  * Link-in-bio page for Instagram and TikTok. Standalone (no site header) and
@@ -38,6 +34,7 @@ export default async function LinksPage() {
     <main id="main" className="min-h-dvh bg-ink px-5 pb-16 pt-14">
       <div className="mx-auto flex max-w-md flex-col gap-4">
         <header className="mb-4 flex flex-col items-center text-center">
+          <SocialIcons hrefs={socialHrefs} className="mb-8" />
           <Image
             src="/brand/raissa-avatar.png"
             alt="Deep Dives logo"
@@ -54,7 +51,7 @@ export default async function LinksPage() {
         </header>
 
         {latest && (
-          <Link href={`/episodes/${latest.slug}`} className={`${raised} group block overflow-hidden`}>
+          <a href={goHref("latest")} className={`${raised} group block overflow-hidden`}>
             <div className="relative aspect-video">
               <Image
                 src={youtubeThumb(latest.youtubeId, "sd")}
@@ -68,32 +65,21 @@ export default async function LinksPage() {
               <p className="font-body text-[11px] uppercase tracking-[0.28em] text-gold">Latest episode</p>
               <p className="mt-2 font-display text-[21px] leading-[1.2] text-paper">{latest.title}</p>
             </div>
-          </Link>
+          </a>
         )}
 
         <ul className="flex flex-col gap-3">
-          {links.map((l) => {
-            const cls = `${raised} flex h-14 items-center justify-between px-5 font-body text-[15px] text-paper transition-colors hover:text-gold`;
-            const inner = (
-              <>
-                <span>{l.label}</span>
+          {buttons.map((key) => (
+            <li key={key}>
+              <a
+                href={goHref(key)}
+                className={`${raised} flex h-14 items-center justify-between px-5 font-body text-[15px] text-paper transition-colors hover:text-gold`}
+              >
+                <span>{LINKS[key].label}</span>
                 <span aria-hidden className="text-gold">→</span>
-              </>
-            );
-            return (
-              <li key={l.href}>
-                {l.external ? (
-                  <a href={l.href} target="_blank" rel="noopener noreferrer" className={cls}>
-                    {inner}
-                  </a>
-                ) : (
-                  <Link href={l.href} className={cls}>
-                    {inner}
-                  </Link>
-                )}
-              </li>
-            );
-          })}
+              </a>
+            </li>
+          ))}
         </ul>
 
         <section aria-label="Newsletter" className={`${raised} mt-2 p-5`}>
@@ -104,7 +90,6 @@ export default async function LinksPage() {
         </section>
 
         <footer className="mt-6 flex flex-col items-center gap-5">
-          <SocialIcons />
           <Link href="/" className="font-body text-[12px] uppercase tracking-[0.24em] text-muted hover:text-paper">
             deepdives237.com
           </Link>
