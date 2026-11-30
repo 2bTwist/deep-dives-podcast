@@ -10,6 +10,10 @@ type EpisodeCategory =
   | "Immigrant Journeys"
   | "Mental Health";
 
+/** A timestamped section. `time` is "m:ss" or "h:mm:ss". */
+export type EpisodeChapter = { time: string; title: string };
+export type EpisodeFaq = { question: string; answer: string };
+
 export type Episode = {
   /** Sanity document id (e.g. "6e217fe6-…"). Absent only for legacy seed data. */
   _id?: string;
@@ -33,6 +37,12 @@ export type Episode = {
   thumbnailOverride?: { url: string; alt: string };
   /** Set automatically once the new-episode newsletter draft has been created. */
   newsletterDraftCreated?: boolean;
+  /** Detail-page fields (fetched only by slug). Plain-language answer to "what is this episode about". */
+  summary?: string;
+  takeaways?: string[];
+  chapters?: EpisodeChapter[];
+  faqs?: EpisodeFaq[];
+  transcript?: string;
 };
 
 /** Portable Text block array as returned by Sanity. Kept loose: the

@@ -63,9 +63,15 @@ const FEATURED_EPISODE_QUERY = defineQuery(/* groq */ `
     }
 `);
 
+// Detail projection adds the long-form fields only the episode page renders.
 const EPISODE_BY_SLUG_QUERY = defineQuery(/* groq */ `
   *[_type == "episode" && slug.current == $slug][0] {
-    ${EPISODE_PROJECTION}
+    ${EPISODE_PROJECTION},
+    summary,
+    takeaways,
+    chapters[]{ time, title },
+    faqs[]{ question, answer },
+    transcript
   }
 `);
 
