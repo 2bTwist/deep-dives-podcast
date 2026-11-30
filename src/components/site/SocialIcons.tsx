@@ -34,13 +34,22 @@ const items = [
   { name: "TikTok",    href: SOCIAL.tiktok,    Icon: TikTokIcon },
 ] as const;
 
-export function SocialIcons({ className = "" }: { className?: string }) {
+type SocialName = (typeof items)[number]["name"];
+
+/** `hrefs` overrides a profile URL, e.g. to route taps through a counted /go link. */
+export function SocialIcons({
+  className = "",
+  hrefs = {},
+}: {
+  className?: string;
+  hrefs?: Partial<Record<SocialName, string>>;
+}) {
   return (
     <ul className={`flex items-center gap-6 ${className}`}>
       {items.map(({ name, href, Icon }) => (
         <li key={name}>
           <a
-            href={href}
+            href={hrefs[name] ?? href}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={name}
