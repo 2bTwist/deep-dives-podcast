@@ -1,31 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useNewsletterSignup } from "./useNewsletterSignup";
 import { Reveal } from "./Reveal";
 import { DropCap } from "./DropCap";
 
 export function CommunitySection() {
-  const [email, setEmail] = useState("");
-  const [company, setCompany] = useState(""); // honeypot
-  const [state, setState] = useState<"idle" | "submitting" | "success" | "error">("idle");
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email) return;
-    setState("submitting");
-    try {
-      const res = await fetch("/api/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, company }),
-      });
-      if (!res.ok) throw new Error("request failed");
-      setState("success");
-      setEmail("");
-    } catch {
-      setState("error");
-    }
-  }
+  const { email, setEmail, company, setCompany, state, submit } = useNewsletterSignup();
 
   return (
     <section className="relative bg-ink">

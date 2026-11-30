@@ -17,7 +17,7 @@ const DISMISS_WINDOW_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const DELAY_MS = 30_000;
 
 // Routes where the popup never shows (its own funnel surface / studio).
-const SUPPRESSED = ["/studio", "/contact"];
+const SUPPRESSED = ["/studio", "/contact", "/links"];
 
 function eligible(): boolean {
   try {
