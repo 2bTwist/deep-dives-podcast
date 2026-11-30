@@ -8,6 +8,7 @@ import { Reveal } from "@/components/site/Reveal";
 import { DropCap } from "@/components/site/DropCap";
 import { EpisodeCard } from "@/components/site/EpisodeCard";
 import { JsonLd } from "@/components/site/JsonLd";
+import { EpisodeNotes } from "@/components/site/EpisodeNotes";
 import {
   getAllEpisodes,
   getEpisodeBySlug,
@@ -17,6 +18,7 @@ import {
 import { youtubeEmbedUrl, youtubeThumb, youtubeWatchUrl } from "@/lib/youtube";
 import {
   breadcrumbSchema,
+  faqPageSchema,
   pageMetadata,
   podcastEpisodeSchema,
   siteUrl,
@@ -51,7 +53,7 @@ export async function generateMetadata({
   if (!ep) return {};
   return pageMetadata({
     title: ep.title,
-    description: ep.description ?? `${ep.title}. A full episode of Deep Dives Podcast with Raissa.`,
+    description: ep.description ?? ep.summary ?? `${ep.title}. A full episode of Deep Dives Podcast with Raissa.`,
     path: `/episodes/${ep.slug}`,
     // 'sd' (640x480) is guaranteed for every public video; 'maxres' 404s on
     // older/unprocessed videos and silently breaks the OG card when shared.
@@ -72,10 +74,12 @@ export default async function EpisodePage({
   const guests = ep._id ? await getGuestsForEpisode(ep._id) : [];
   const related = all.filter((e) => e.slug !== slug).slice(0, 3);
   const video = videoObjectSchema(ep, guests);
+  const lead = ep.summary ?? ep.description;
 
   const structured = [
     podcastEpisodeSchema(ep, guests),
     ...(video ? [video] : []),
+    ...(ep.faqs?.length ? [faqPageSchema(ep.faqs)] : []),
     breadcrumbSchema([
       { name: "Home", url: siteUrl() },
       { name: "Episodes", url: `${siteUrl()}/episodes` },
@@ -171,17 +175,19 @@ export default async function EpisodePage({
               </div>
             </Reveal>
 
-            {/* Description */}
-            {ep.description ? (
+            {/* Lead: the plain-language summary when written, else the YouTube description */}
+            {lead ? (
               <Reveal delay={0.12} className="mt-16 lg:mt-20">
                 <p className="mx-auto max-w-3xl font-body text-paper text-[22px] leading-[1.55] lg:text-[26px]">
-                  {ep.description}
+                  {lead}
                 </p>
               </Reveal>
             ) : null}
           </div>
           <div aria-hidden className="mx-auto h-px max-w-content bg-rule" />
         </section>
+
+        <EpisodeNotes episode={ep} />
 
         {/* Related episodes */}
         <section className="relative bg-surface">

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { Episode, Article, Guest, GuestCard, GuestRef } from "@/lib/types";
+import type { Episode, EpisodeChapter, Article, Guest, GuestCard, GuestRef } from "@/lib/types";
 import { youtubeEmbedUrl, youtubeThumb } from "@/lib/youtube";
 import { SOCIAL } from "@/lib/social";
 
@@ -146,7 +146,7 @@ export function podcastEpisodeSchema(ep: Episode, guests: GuestRef[] = []) {
     "@context": "https://schema.org",
     "@type": "PodcastEpisode",
     name: ep.title,
-    description: ep.description,
+    description: ep.summary ?? ep.description,
     datePublished: ep.publishedAt,
     ...(ep.dateModified ? { dateModified: ep.dateModified } : {}),
     duration: durationToISO(ep.duration),
@@ -175,11 +175,12 @@ export function podcastEpisodeSchema(ep: Episode, guests: GuestRef[] = []) {
  */
 export function videoObjectSchema(ep: Episode, guests: GuestRef[] = []) {
   if (!ep.publishedAt) return null;
+  const clips = chapterClips(ep);
   return {
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: ep.title,
-    description: ep.description ?? ep.title,
+    description: ep.summary ?? ep.description ?? ep.title,
     thumbnailUrl: [youtubeThumb(ep.youtubeId, "sd"), youtubeThumb(ep.youtubeId, "hq")],
     uploadDate: ep.publishedAt,
     ...(durationToISO(ep.duration) ? { duration: durationToISO(ep.duration) } : {}),
@@ -188,7 +189,36 @@ export function videoObjectSchema(ep: Episode, guests: GuestRef[] = []) {
     inLanguage: "en",
     publisher: publisher(),
     ...(guests.length ? { actor: guestPeople(guests) } : {}),
+    ...(ep.transcript ? { transcript: ep.transcript } : {}),
+    ...(clips.length ? { hasPart: clips } : {}),
   };
+}
+
+/**
+ * Chapters as schema.org Clips, which Google uses for "key moments" in video
+ * results. Each clip ends where the next begins; the last ends at the episode's
+ * duration, and is dropped when the duration is unknown because Google
+ * requires endOffset.
+ */
+function chapterClips(ep: Episode) {
+  const chapters = (ep.chapters ?? [])
+    .map((c) => ({ ...c, start: durationSeconds(c.time) }))
+    .filter((c): c is EpisodeChapter & { start: number } => c.start !== undefined)
+    .sort((a, b) => a.start - b.start);
+  const total = durationSeconds(ep.duration);
+  return chapters.flatMap((c, i) => {
+    const end = chapters[i + 1]?.start ?? total;
+    if (end === undefined || end <= c.start) return [];
+    return [
+      {
+        "@type": "Clip",
+        name: c.title,
+        startOffset: c.start,
+        endOffset: end,
+        url: `https://www.youtube.com/watch?v=${ep.youtubeId}&t=${c.start}s`,
+      },
+    ];
+  });
 }
 
 export function breadcrumbSchema(items: { name: string; url?: string }[]) {

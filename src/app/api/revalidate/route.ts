@@ -1,6 +1,8 @@
 import { revalidatePath, revalidateTag } from "next/cache";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { parseBody } from "next-sanity/webhook";
+import { pingIndexNow } from "@/lib/indexnow";
+import { siteUrl } from "@/lib/seo";
 
 /**
  * Sanity webhook receiver. Configure a webhook in Sanity Studio (Settings → API → Webhooks)
@@ -49,11 +51,17 @@ export async function POST(req: NextRequest) {
   // The webhook body carries the document type + slug. Fall back to a generic
   // `slug` for the manual bearer path (treated as an episode for compatibility).
   const type = typeof body._type === "string" ? body._type : undefined;
-  const slug = typeof body.slug === "string" ? body.slug : undefined;
-  if (slug) {
-    if (type === "article") revalidatePath(`/blog/${slug}`);
-    else revalidatePath(`/episodes/${slug}`);
-  }
+  const rawSlug = body.slug as string | { current?: unknown } | undefined;
+  const slug =
+    typeof rawSlug === "string" ? rawSlug : typeof rawSlug?.current === "string" ? rawSlug.current : undefined;
+  const section = type === "article" ? "/blog" : "/episodes";
+  if (slug) revalidatePath(`${section}/${slug}`);
+
+  // Tell Bing-family engines the changed page and its index moved, after the
+  // response so a slow ping never delays the webhook.
+  const origin = siteUrl();
+  const changed = [`${origin}/`, `${origin}${section}`, ...(slug ? [`${origin}${section}/${slug}`] : [])];
+  after(() => pingIndexNow(changed, origin));
 
   return NextResponse.json({
     revalidated: true,

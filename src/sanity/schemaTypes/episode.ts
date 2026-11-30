@@ -38,6 +38,7 @@ export const episode = defineType({
           { title: "Faith", value: "Faith" },
           { title: "Creativity", value: "Creativity" },
           { title: "Immigrant Journeys", value: "Immigrant Journeys" },
+          { title: "Mental Health", value: "Mental Health" },
         ],
         layout: "radio",
       },
@@ -64,6 +65,66 @@ export const episode = defineType({
       name: "description",
       type: "text",
       rows: 4,
+    }),
+    defineField({
+      name: "summary",
+      type: "text",
+      rows: 5,
+      description:
+        "Optional. Two or three plain sentences answering \"what is this episode about and what will I learn?\" Search engines and AI assistants quote this.",
+    }),
+    defineField({
+      name: "takeaways",
+      title: "Key Takeaways",
+      type: "array",
+      of: [{ type: "string" }],
+      description: "Optional. Three to six one-sentence lessons from the episode.",
+      validation: (rule) => rule.max(8),
+    }),
+    defineField({
+      name: "chapters",
+      type: "array",
+      description: "Optional. Timestamped sections; each links to that moment on YouTube.",
+      of: [
+        {
+          type: "object",
+          name: "chapter",
+          fields: [
+            defineField({
+              name: "time",
+              type: "string",
+              description: 'Start time, e.g. "4:12" or "1:02:45".',
+              validation: (rule) => rule.required().regex(/^(\d{1,2}:)?\d{1,2}:\d{2}$/, { name: "timestamp" }),
+            }),
+            defineField({ name: "title", type: "string", validation: (rule) => rule.required().max(120) }),
+          ],
+          preview: { select: { title: "title", subtitle: "time" } },
+        },
+      ],
+    }),
+    defineField({
+      name: "faqs",
+      title: "Questions Answered",
+      type: "array",
+      description: "Optional. Questions a listener might search for, answered the way the episode answers them.",
+      of: [
+        {
+          type: "object",
+          name: "faq",
+          fields: [
+            defineField({ name: "question", type: "string", validation: (rule) => rule.required().max(200) }),
+            defineField({ name: "answer", type: "text", rows: 3, validation: (rule) => rule.required() }),
+          ],
+          preview: { select: { title: "question", subtitle: "answer" } },
+        },
+      ],
+      validation: (rule) => rule.max(8),
+    }),
+    defineField({
+      name: "transcript",
+      type: "text",
+      rows: 12,
+      description: "Optional. Full episode transcript, shown in a collapsible section on the episode page.",
     }),
     defineField({
       name: "guest",
